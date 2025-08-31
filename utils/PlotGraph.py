@@ -46,3 +46,48 @@ def plot_box_plot(results: list, model_name: str, run_num: int):
     plt.ylabel("fitness score")
     plt.grid(axis='y', linestyle='--', alpha=0.7)
     plt.show()
+
+
+# 目标函数名称映射
+OBJECTIVE_NAMES = {
+    'makespan': '最大完工时间',
+    'energy': '能耗',
+    'jobs_time_var': '各工件完成时间方差',
+    'machines_time_var': '各机器负载时间方差',
+    'energy_var': '能耗方差'
+}
+
+def plot_algorithms_comparison(convergence_data_dict: dict, dataset_name: str, objective: str, save_path: str):
+    """绘制多算法对比的子图。
+    
+    Args:
+        convergence_data_dict: 字典，键为算法名称，值为收敛数据列表
+        dataset_name: 数据集名称
+        objective: 目标函数名称
+        save_path: 保存路径
+    """
+    plt.rcParams['font.sans-serif'] = ['SimHei']
+    plt.rcParams['axes.unicode_minus'] = False
+    
+    fig, axes = plt.subplots(2, 2, figsize=(15, 10))
+    axes = axes.flatten()
+    
+    algorithms = ['GA', 'GA+TS', 'ABC', 'TS']
+    colors = ['blue', 'red', 'green', 'orange']
+    
+    # 获取目标函数的中文名称
+    objective_chinese = OBJECTIVE_NAMES.get(objective, objective)
+    
+    for i, algorithm in enumerate(algorithms):
+        if algorithm in convergence_data_dict:
+            axes[i].plot(convergence_data_dict[algorithm], color=colors[i], linewidth=2)
+        axes[i].set_title(f'{algorithm}', fontsize=14, fontweight='bold')
+        axes[i].set_xlabel('迭代次数', fontsize=12)
+        axes[i].set_ylabel('适应度值', fontsize=12)
+        axes[i].grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
+        axes[i].set_facecolor('white')
+    
+    plt.suptitle(f'{dataset_name} - {objective_chinese}算法对比', fontsize=16, fontweight='bold')
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=300, bbox_inches='tight', facecolor='white')
+    plt.close()

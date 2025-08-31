@@ -18,7 +18,7 @@ if __name__ == '__main__':
     FILE_PATH = "dataset/Mk01.txt"  # 数据集文件路径
     POP_SIZE = 50
     N_GENERATIONS = 100
-    OBJECTIVES = ["makespan", "energy"]  # 优化目标: "makespan" 和 "load"
+    OBJECTIVES = ["makespan", "jobs_time_var"]  # 优化目标: "makespan" 和 "load"
 
     # 初始化策略 [random, local, global] 的比例
     # 总数必须等于 POP_SIZE

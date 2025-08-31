@@ -1,38 +1,81 @@
 from typing import Tuple, List, Any
 
 
-def read_fjsp_data_from_txt(path: str) -> Tuple[int, int, List[Any]]:
-    """从文本文档中获取FJSP数据"""
-    with open(path, 'r', encoding='utf-8') as file:
-        lines = [line.strip() for line in file]  # 读取每一行数据且清除开头与结尾的多余字符（空格，换行符等）
+def read_fjsp_data_from_txt(file_path: str):
+    """
+    读取FJSP数据文件，兼容处理时间为浮点，忽略首行除前两个整数外的非法/小数 token。
+    返回:
+        jobs_num: int
+        machines_num: int
+        jobs_data: list  jobs_data[j][o] = [(machine_id:int, proc_time:float), ...]
+    """
+    with open(file_path, 'r', encoding='utf-8') as f:
+        # 过滤空行与纯注释行
+        raw_lines = [ln.strip() for ln in f.readlines() if ln.strip() and not ln.strip().startswith('#')]
 
-    # 解析第一行：工件数，机器数，每个工件的每个工序的平均可使用机器数（不需要）
-    first_line = list(map(int, lines[0].split()))  # 第一行数据
-    jobs_num, machines_num = first_line[0], first_line[1]  # 第一个和第二个分别为工件数和机器数
+    if not raw_lines:
+        raise ValueError(f"文件为空: {file_path}")
 
-    # 从第二行开始解析每个工件的每个工序可以使用的机器编号和对应所需时间
-    jobs_data = []  # 表示每个工件的每个工序可以使用机器的“编号”和“对应所需时间”（四维列表：工件——工序——机器——（编号，时间））
-    # 遍历每个工件
-    for i in range(jobs_num):
-        job_line = list(map(int, lines[i + 1].split()))  # 每个工件的数据集合列表
-        operations_num = job_line[0]  # 第一个数字为工件的工序数
-        operations = []  # 表示对应工件的每个工序可以使用机器的“编号”和“对应所需时间”（三维列表：工序——机器——（编号，时间））
-        pointer = 1  # 从第二个数字开始（可用机器数 机器编号1 时间1……）
+    # -------- 解析首行: 提取前两个整数 (工件数 / 机器数) --------
+    first_tokens = raw_lines[0].split()
+    parsed_header = []
+    for tok in first_tokens:
+        if len(parsed_header) >= 2:
+            break
+        try:
+            # 允许 "5" 或 "5.0" 形式
+            val_float = float(tok)
+            if abs(val_float - int(val_float)) < 1e-9:
+                parsed_header.append(int(val_float))
+        except ValueError:
+            continue  # 跳过无法转成数字的 token
+    if len(parsed_header) < 2:
+        raise ValueError(f"首行无法解析得到两个整数 (工件数/机器数), 原始内容: {raw_lines[0]}")
+    jobs_num, machines_num = parsed_header
 
-        # 遍历每个工件的每个工序
-        for _ in range(operations_num):
-            available_machines_num = job_line[pointer]  # 每个工序可用的机器数
-            machines_data = []  # 表示对应工件的对应工序可以使用机器的“编号”和“对应所需时间”（二维列表：机器——（编号，时间））
-            pointer += 1  # 进入机器编号和时间列表
+    # -------- 解析后续各行: 每行一个工件全部工序描述 --------
+    if len(raw_lines) - 1 < jobs_num:
+        raise ValueError(f"文件行数不足: 期望 {jobs_num} 个工件描述, 实际 {len(raw_lines)-1}")
 
-            # 遍历遍历每个工件的每个工序的每个可使用机器
-            for _ in range(available_machines_num):
-                machines_data.append((job_line[pointer], job_line[pointer + 1]))  # 添加该机器的编号和所需时间
-                pointer += 2  # 跳两个数据（刚刚添加的机器编号和所需时间）
+    jobs_data = []
+    for j in range(jobs_num):
+        line = raw_lines[1 + j]
+        tokens = line.split()
+        if not tokens:
+            raise ValueError(f"第 {j+1} 个工件行为空: 行内容='{line}'")
 
-            operations.append(machines_data)  # 添加该工序的可使用机器数据
+        idx = 0
+        try:
+            op_num = int(float(tokens[idx])); idx += 1
+        except Exception:
+            raise ValueError(f"第 {j+1} 个工件行首字段不是工序数: '{tokens[idx]}' | 行='{line}'")
 
-        jobs_data.append(operations)  # 添加该工件的工序数据
+        operations = []
+        for op_id in range(op_num):
+            if idx >= len(tokens):
+                raise ValueError(f"第 {j+1} 个工件: 工序 {op_id+1} 描述不完整 (缺少可选机器数量) | 行='{line}'")
+            try:
+                alt_cnt = int(float(tokens[idx])); idx += 1
+            except Exception:
+                raise ValueError(f"第 {j+1} 个工件: 工序 {op_id+1} 可选机器数量非法: '{tokens[idx-1]}' | 行='{line}'")
 
-    # 返回工件数，机器数，工件与机器的数据信息
+            alts = []
+            for k in range(alt_cnt):
+                if idx + 1 >= len(tokens):
+                    raise ValueError(f"第 {j+1} 个工件: 工序 {op_id+1} 第 {k+1} 个(machine,time)不完整 | 行='{line}'")
+                try:
+                    m_id = int(float(tokens[idx])); proc_time = float(tokens[idx + 1])
+                except Exception:
+                    raise ValueError(f"第 {j+1} 个工件: 工序 {op_id+1} 第 {k+1} 对(machine,time)解析失败: '{tokens[idx]}','{tokens[idx+1]}' | 行='{line}'")
+                idx += 2
+                alts.append((m_id, proc_time))
+            operations.append(alts)
+
+        # 如有剩余未解析 token，记录提示（不强制报错，可视为注释或冗余）
+        if idx < len(tokens):
+            leftover = tokens[idx:]
+            print(f"[警告] 工件 {j+1} 行存在未解析剩余字段: {leftover}")
+
+        jobs_data.append(operations)
+
     return jobs_num, machines_num, jobs_data

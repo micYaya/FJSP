@@ -1,0 +1,57 @@
+FJSP多目标优化算法对比结果
+================================================================================
+
+生成时间: 2025-08-28 00:49:52
+工件数: 10, 机器数: 6
+优化目标: ['makespan', 'energy']
+
+NSGA-II 算法结果:
+----------------------------------------
+运行时间: 2.08 秒
+帕累托解数量: 6
+帕累托前沿点:
+  解1: makespan=49.00, energy=162.00
+  解2: makespan=49.00, energy=162.00
+  解3: makespan=49.00, energy=162.00
+  解4: makespan=54.00, energy=155.00
+  解5: makespan=54.00, energy=155.00
+  解6: makespan=52.00, energy=158.00
+
+最佳makespan解详情:
+  makespan: 49.00
+  energy: 162.00
+
+
+MOEA/D 算法结果:
+----------------------------------------
+运行时间: 2.71 秒
+帕累托解数量: 17
+帕累托前沿点:
+  解1: makespan=63.00, energy=155.00
+  解2: makespan=63.00, energy=155.00
+  解3: makespan=63.00, energy=155.00
+  解4: makespan=63.00, energy=155.00
+  解5: makespan=63.00, energy=155.00
+  解6: makespan=63.00, energy=155.00
+  解7: makespan=63.00, energy=155.00
+  解8: makespan=63.00, energy=155.00
+  解9: makespan=63.00, energy=155.00
+  解10: makespan=63.00, energy=155.00
+  解11: makespan=63.00, energy=155.00
+  解12: makespan=54.00, energy=158.00
+  解13: makespan=53.00, energy=177.00
+  解14: makespan=53.00, energy=177.00
+  解15: makespan=53.00, energy=177.00
+  解16: makespan=53.00, energy=177.00
+  解17: makespan=53.00, energy=177.00
+
+最佳makespan解详情:
+  makespan: 53.00
+  energy: 177.00
+
+
+算法对比分析:
+----------------------------------------
+运行时间对比: NSGA-II 2.08s vs MOEA/D 2.71s
+解集数量对比: NSGA-II 6 vs MOEA/D 17
+最佳makespan对比: NSGA-II 49.00 vs MOEA/D 53.00
